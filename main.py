@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""One Image: The Fridge at 3 A.M. -- "Pickle Spa Night".
+"""One Image: The Fridge at 3 A.M. -- "The 3 A.M. Barber".
 
-The pickles have turned their own jar into a spa tub: cucumber slices on
-their eyes, a towel turban, a tiny drink, steam rising, a rubber duck on
-the rim and a carrot attendant with a tray of fresh slices -- while the
-milk and eggs sleep on the shelf above and the clock says 3:00.
+v2: the broccoli has snuck out for a haircut. Its floret crown is half
+wild, half freshly trimmed; a carrot barber stands on a jar with the
+scissors open at the boundary, cut mini-florets falling onto the cape
+and the shelf. Barber pole, mirror, striped cape, clock at 3:00, the
+fridge bulb glowing against the dark, eggs asleep on the top shelf.
 
 Standard library only. Draws with a small scanline rasterizer at 2x,
 box-downsamples to 1024x1024 and writes /output/entry.png.
@@ -17,29 +18,29 @@ import zlib
 SS = 2                 # supersampling factor
 W = H = 1024 * SS      # internal canvas
 
-INK = (23, 48, 66)
-DARK = (13, 27, 48)
-WALL_TOP = (196, 232, 224)
-WALL_BOT = (104, 172, 172)
-SHELF = (244, 251, 247)
-BULB = (255, 243, 196)
-BRINE_TOP = (126, 205, 168)
-BRINE_BOT = (46, 140, 108)
-PICKLE = (88, 179, 104)
-PICKLE_DK = (52, 138, 76)
-PICKLE_LT = (150, 216, 140)
-CUC_RIM = (46, 145, 82)
-CUC_IN = (217, 242, 192)
+INK = (18, 38, 52)
+NIGHT = (9, 17, 34)
+WALL_TOP = (42, 102, 112)
+WALL_BOT = (17, 56, 74)
+SHELF = (226, 240, 236)
+BULB = (255, 240, 190)
 WHITE = (255, 255, 255)
-CREAM = (255, 248, 230)
-PINK = (248, 150, 150)
-ORANGE = (245, 130, 48)
-ORANGE_DK = (214, 96, 30)
-GREEN_TOP = (62, 160, 84)
-YELLOW = (252, 200, 60)
-RED = (224, 72, 72)
+CREAM = (255, 248, 228)
+FLORET = (46, 148, 74)
+FLORET_DK = (30, 112, 56)
+FLORET_LT = (104, 196, 110)
+CUT = (168, 226, 150)
+STALK = (178, 224, 160)
+STALK_DK = (132, 192, 118)
+ORANGE = (246, 132, 46)
+ORANGE_DK = (214, 96, 28)
+LEAF = (58, 164, 86)
+RED = (222, 64, 64)
+PINK = (248, 156, 156)
+GOLD = (238, 186, 84)
+SILVER = (214, 228, 236)
+GLASS = (188, 228, 232)
 BLUE = (84, 150, 210)
-GLASS = (205, 238, 240)
 
 canvas = [bytearray(W * 3) for _ in range(H)]
 
@@ -83,9 +84,9 @@ def vgrad(x0, y0, x1, y1, top, bot, alpha=255):
 
 
 def ellipse(cx, cy, rx, ry, col, alpha=255):
-    cy, ry = S(cy), S(ry)
-    for y in range(int(cy - ry), int(cy + ry) + 1):
-        t = (y - cy) / ry
+    cy_s, ry_s = S(cy), S(ry)
+    for y in range(int(cy_s - ry_s), int(cy_s + ry_s) + 1):
+        t = (y - cy_s) / ry_s
         if abs(t) > 1:
             continue
         dx = S(rx) * math.sqrt(1 - t * t)
@@ -93,7 +94,6 @@ def ellipse(cx, cy, rx, ry, col, alpha=255):
 
 
 def ring(cx, cy, rx, ry, width, col, alpha=255, a0=0.0, a1=360.0):
-    # stroke an elliptical arc by stamping small discs along it
     steps = max(24, int(max(rx, ry) * 1.35))
     for i in range(steps + 1):
         ang = math.radians(a0 + (a1 - a0) * i / steps)
@@ -152,251 +152,264 @@ def rrect_outline(x0, y0, x1, y1, r, width, col, alpha=255):
     ring(x0 + r, y1 - r, r, r, width, col, alpha, 90, 180)
 
 
-def face(cx, cy, scale=1.0, cucumbers=True, mouth="smile"):
-    """Relaxed spa face: cucumber slices over the eyes, blissful mouth."""
-    ex = 30 * scale
-    if cucumbers:
-        for sx in (cx - ex, cx + ex):
-            ellipse(sx, cy, 27 * scale, 27 * scale, CUC_RIM)
-            ring(sx, cy, 27 * scale, 27 * scale, 5 * scale, INK)
-            ellipse(sx, cy, 21 * scale, 21 * scale, CUC_IN)
-            for dx, dy in ((-8, -5), (8, -5), (0, 8)):
-                ellipse(sx + dx * scale, cy + dy * scale,
-                        4.5 * scale, 6 * scale, (170, 220, 150))
-    else:  # closed happy eyes
-        ring(cx - ex, cy, 16 * scale, 12 * scale, 6 * scale, INK, 255, 15, 165)
-        ring(cx + ex, cy, 16 * scale, 12 * scale, 6 * scale, INK, 255, 15, 165)
-    ellipse(cx - 52 * scale, cy + 34 * scale, 15 * scale, 9 * scale, PINK, 200)
-    ellipse(cx + 52 * scale, cy + 34 * scale, 15 * scale, 9 * scale, PINK, 200)
-    if mouth == "open":
-        ellipse(cx, cy + 40 * scale, 17 * scale, 13 * scale, (120, 50, 50))
-        ellipse(cx, cy + 46 * scale, 11 * scale, 7 * scale, (240, 130, 140))
-    else:
-        ring(cx, cy + 26 * scale, 18 * scale, 15 * scale, 6.5 * scale,
-             INK, 255, 20, 160)
-
-
-def steam(cx, cy, h=110, alpha=170):
-    pts = []
-    for i in range(41):
-        t = i / 40
-        pts.append((cx + 26 * math.sin(t * math.pi * 2.2), cy - h * t))
-    for i in range(len(pts) - 1):
-        capsule(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
-                15 - 7 * i / len(pts), WHITE, alpha)
-
-
-def sparkle(cx, cy, r, col=BULB, alpha=230):
+def sparkle(cx, cy, r, col=BULB, alpha=220):
     poly([(cx, cy - r), (cx + r * 0.28, cy - r * 0.28), (cx + r, cy),
           (cx + r * 0.28, cy + r * 0.28), (cx, cy + r),
           (cx - r * 0.28, cy + r * 0.28), (cx - r, cy),
           (cx - r * 0.28, cy - r * 0.28)], col, alpha)
 
 
-def pickle(cx, top, bottom, w=118, col=PICKLE):
-    """Upright pickle body: capsule with bumps and a lighter belly."""
-    capsule(cx, top + w / 2, cx, bottom - w / 2, w + 15, INK)
-    capsule(cx, top + w / 2, cx, bottom - w / 2, w, col)
-    capsule(cx - w * 0.16, top + w * 0.62, cx - w * 0.16, bottom - w * 0.7,
-            w * 0.42, PICKLE_LT, 110)
-    for dx, dy in ((-0.34, 0.30), (0.36, 0.42), (-0.30, 0.58), (0.30, 0.72)):
-        ellipse(cx + dx * w, top + dy * (bottom - top), 7, 7, PICKLE_DK, 160)
+def mini_floret(cx, cy, s=1.0):
+    """A cut-off mini broccoli: pale stem, three green puffs."""
+    poly([(cx - 7 * s, cy + 6 * s), (cx + 7 * s, cy + 6 * s),
+          (cx + 4 * s, cy + 30 * s), (cx - 4 * s, cy + 30 * s)], STALK)
+    for dx, dy, r in ((-16, 2, 17), (16, 2, 17), (0, -12, 20)):
+        ellipse(cx + dx * s, cy + dy * s, (r + 4) * s, (r + 4) * s, INK)
+    for dx, dy, r in ((-16, 2, 17), (16, 2, 17), (0, -12, 20)):
+        ellipse(cx + dx * s, cy + dy * s, r * s, r * s, FLORET)
+        ellipse(cx + (dx - 5) * s, cy + (dy - 6) * s,
+                r * 0.45 * s, r * 0.45 * s, FLORET_LT)
+
+
+def floret_cluster(circles):
+    """Big broccoli crown: ink silhouette first, then green puffs."""
+    for cx, cy, r in circles:
+        ellipse(cx, cy, r + 8, r + 8, INK)
+    for cx, cy, r in circles:
+        ellipse(cx, cy, r, r, FLORET)
+    for cx, cy, r in circles:
+        ellipse(cx - r * 0.32, cy - r * 0.36, r * 0.52, r * 0.52, FLORET_LT)
+        ellipse(cx + r * 0.30, cy + r * 0.34, r * 0.40, r * 0.40, FLORET_DK)
+    for cx, cy, r in circles:
+        for dx, dy in ((-0.45, 0.15), (0.1, -0.55), (0.5, 0.05),
+                       (-0.1, 0.5), (0.35, -0.3)):
+            ellipse(cx + dx * r, cy + dy * r, 5, 5, FLORET_DK, 120)
 
 
 def draw():
-    # ---- dark kitchen + fridge interior ----
-    rect(0, 0, 1024, 1024, DARK)
-    vgrad(56, 40, 968, 984, WALL_TOP, WALL_BOT)
-    rrect_outline(56, 40, 968, 984, 36, 10, (90, 140, 150))
-    # door edge on the right, slightly ajar darkness
-    rect(940, 40, 968, 984, (20, 40, 64), 90)
+    # ---- night kitchen + fridge interior ----
+    rect(0, 0, 1024, 1024, NIGHT)
+    vgrad(48, 36, 976, 988, WALL_TOP, WALL_BOT)
+    rrect_outline(48, 36, 976, 988, 36, 10, (24, 70, 84))
+    rect(944, 36, 976, 988, (8, 20, 38), 110)      # door edge, ajar dark
 
-    # ---- fridge bulb + light cone ----
-    poly([(512, 118), (250, 560), (774, 560)], BULB, 46)
-    ellipse(512, 104, 86, 86, BULB, 70)
-    ellipse(512, 104, 44, 44, BULB)
-    rrect(486, 52, 538, 78, 8, INK)
-    ellipse(512, 104, 44, 44, (255, 250, 220))
-    ring(512, 104, 44, 44, 6, INK)
+    # ---- fridge bulb + warm cone ----
+    poly([(512, 112), (205, 720), (825, 720)], BULB, 40)
+    ellipse(512, 100, 92, 92, BULB, 66)
+    rrect(484, 48, 540, 76, 8, INK)
+    ellipse(512, 100, 43, 43, (255, 250, 222))
+    ring(512, 100, 43, 43, 6, INK)
 
-    # ---- clock: 3:00 ----
-    ellipse(152, 168, 58, 58, WHITE)
-    ring(152, 168, 58, 58, 9, INK)
+    # ---- clock: 3:00, top right ----
+    ellipse(862, 154, 60, 60, WHITE)
+    ring(862, 154, 60, 60, 9, INK)
     for a in range(0, 360, 30):
-        capsule(152 + 44 * math.cos(math.radians(a)),
-                168 + 44 * math.sin(math.radians(a)),
-                152 + 50 * math.cos(math.radians(a)),
-                168 + 50 * math.sin(math.radians(a)), 6, INK)
-    capsule(152, 168, 152, 128, 9, INK)          # minute hand up
-    capsule(152, 168, 186, 168, 11, RED)         # hour hand at 3
-    ellipse(152, 168, 8, 8, INK)
+        capsule(862 + 45 * math.cos(math.radians(a)),
+                154 + 45 * math.sin(math.radians(a)),
+                862 + 51 * math.cos(math.radians(a)),
+                154 + 51 * math.sin(math.radians(a)), 6, INK)
+    capsule(862, 154, 862, 112, 9, INK)           # minute hand up
+    capsule(862, 154, 898, 154, 12, RED)          # hour hand at 3
+    ellipse(862, 154, 8, 8, INK)
 
-    # ---- top shelf with sleepers ----
-    rect(72, 300, 952, 318, SHELF)
-    rect(72, 318, 952, 328, (120, 175, 170))
-    # milk carton asleep
-    poly([(268, 300), (268, 196), (306, 158), (344, 196), (344, 300)], WHITE)
-    poly([(268, 196), (306, 158), (344, 196)], BLUE)
-    poly_outline([(268, 300), (268, 196), (306, 158), (344, 196), (344, 300)],
-                 7, INK)
-    rect(268, 252, 344, 300, BLUE, 200)
-    ring(288, 228, 11, 8, 5, INK, 255, 15, 165)
-    ring(324, 228, 11, 8, 5, INK, 255, 15, 165)
-    ellipse(306, 248, 7, 9, INK)
-    # cheese wedge asleep
-    poly([(420, 300), (560, 300), (560, 214)], (250, 196, 70))
-    poly_outline([(420, 300), (560, 300), (560, 214)], 7, INK)
-    for hx, hy, hr in ((505, 272, 17), (548, 240, 12), (462, 288, 10)):
-        ellipse(hx, hy, hr, hr, (232, 168, 44))
-    ring(520, 262, 12, 9, 5, (140, 95, 20), 255, 15, 165)
-    # egg carton with three sleeping eggs
-    for i, ex in enumerate((724, 800, 876)):
-        ellipse(ex, 238, 40, 52, CREAM)
-        ring(ex, 238, 40, 52, 6, INK)
-        ring(ex - 14, 236, 9, 7, 5, INK, 255, 15, 165)
-        ring(ex + 14, 236, 9, 7, 5, INK, 255, 15, 165)
-        ellipse(ex, 256, 6, 8, INK)
-    poly([(668, 300), (688, 256), (912, 256), (932, 300)], (196, 160, 120))
-    poly_outline([(668, 300), (688, 256), (912, 256), (932, 300)], 7, INK)
-    # sleepy Zzz over the shelf
-    for zx, zy, zs in ((368, 168, 16), (398, 138, 22), (640, 150, 18),
-                       (676, 116, 26)):
+    # ---- top shelf: eggs asleep in their carton, top left ----
+    rect(72, 272, 952, 290, SHELF)
+    rect(72, 290, 952, 300, (70, 120, 124))
+    for ex in (138, 208):
+        ellipse(ex, 218, 38, 50, CREAM)
+        ring(ex, 218, 38, 50, 6, INK)
+        ring(ex - 13, 216, 9, 7, 5, INK, 255, 15, 165)
+        ring(ex + 13, 216, 9, 7, 5, INK, 255, 15, 165)
+        ellipse(ex, 234, 6, 8, INK)
+    poly([(82, 272), (98, 236), (248, 236), (264, 272)], (196, 160, 120))
+    poly_outline([(82, 272), (98, 236), (248, 236), (264, 272)], 7, INK)
+    for zx, zy, zs in ((292, 196, 17), (324, 162, 24)):
         capsule(zx - zs / 2, zy - zs / 2, zx + zs / 2, zy - zs / 2, 6, BLUE)
         capsule(zx + zs / 2, zy - zs / 2, zx - zs / 2, zy + zs / 2, 6, BLUE)
         capsule(zx - zs / 2, zy + zs / 2, zx + zs / 2, zy + zs / 2, 6, BLUE)
+    # dim jars sleeping on the top shelf, far right
+    for jx, jw, jc in ((700, 62, (52, 110, 104)), (786, 54, (66, 96, 128))):
+        rrect(jx - jw // 2, 196, jx + jw // 2, 272, 10, jc, 170)
+        rect(jx - jw // 2, 196, jx + jw // 2, 212, jc, 220)
 
-    # ---- main shelf surface ----
-    rect(72, 856, 952, 876, SHELF)
-    rect(72, 876, 952, 888, (120, 175, 170))
-    ellipse(512, 862, 300, 26, (70, 130, 130), 90)   # jar shadow
+    # ---- mirror on the left wall, broccoli reflected ----
+    ellipse(142, 478, 70, 124, GOLD)
+    ring(142, 478, 70, 124, 8, INK)
+    ellipse(142, 478, 56, 110, GLASS)
+    ellipse(142, 440, 42, 40, FLORET, 200)
+    ellipse(126, 424, 24, 22, FLORET_LT, 200)
+    ellipse(142, 502, 26, 30, STALK, 210)
+    ellipse(132, 498, 5, 7, INK)
+    ellipse(152, 498, 5, 7, INK)
+    ellipse(112, 420, 7, 16, WHITE, 90)            # glass shine
 
-    # folded towels, left of the jar
-    for i, (ty, tc) in enumerate(((800, (250, 170, 190)),
-                                  (762, WHITE), (724, (150, 210, 235)))):
-        rrect(104, ty, 252, ty + 44, 16, tc)
-        rrect_outline(104, ty, 252, ty + 44, 16, 6, INK)
-        rect(104, ty + 30, 252, ty + 38, tc)
-    # jar lid leaning against the towels
-    ellipse(178, 706, 62, 24, RED)
-    ring(178, 706, 62, 24, 7, INK)
-    ellipse(178, 699, 40, 14, (240, 110, 110))
+    # ---- barber pole, bottom left ----
+    rrect(112, 646, 172, 892, 24, WHITE)
+    for i, py in enumerate(range(656, 884, 44)):
+        band = RED if i % 2 == 0 else BLUE
+        poly([(112, py + 22), (172, py), (172, py + 22), (112, py + 44)], band)
+    rrect_outline(112, 646, 172, 892, 24, 7, INK)
+    ellipse(142, 640, 36, 20, GOLD)
+    ring(142, 640, 36, 20, 6, INK)
+    ellipse(142, 898, 40, 18, GOLD)
+    ring(142, 898, 40, 18, 6, INK)
 
-    # ---- the pickle spa jar (hot tub) ----
-    jar_x0, jar_x1, rim_y, jar_bot = 282, 742, 548, 856
-    # pickle lower bodies seen through the brine
-    vgrad(jar_x0 + 8, rim_y + 26, jar_x1 - 8, jar_bot - 8,
-          BRINE_TOP, BRINE_BOT)
-    for cx in (398, 512, 626):
-        capsule(cx, rim_y + 60, cx, jar_bot - 70, 104, PICKLE_DK, 150)
-    # bubbles in the brine
-    for bx, by, br in ((340, 640, 13), (366, 720, 9), (452, 668, 11),
-                       (470, 780, 14), (560, 640, 9), (586, 748, 12),
-                       (676, 676, 13), (700, 790, 9), (512, 812, 10),
-                       (404, 806, 8), (640, 824, 8)):
-        ring(bx, by, br, br, 5, WHITE, 170)
-    # glass walls + shine
-    rrect_outline(jar_x0, rim_y, jar_x1, jar_bot, 42, 11, INK)
-    capsule(jar_x0 + 34, rim_y + 70, jar_x0 + 34, jar_bot - 90, 20, WHITE, 110)
-    capsule(jar_x1 - 30, rim_y + 90, jar_x1 - 30, jar_bot - 130, 12, WHITE, 80)
-    # brine surface foam
-    for fx in range(310, 730, 34):
-        ellipse(fx, rim_y + 30, 26, 15, WHITE, 235)
-    ellipse(512, rim_y + 34, 222, 20, WHITE, 235)
+    # ---- main shelf floor ----
+    rect(72, 906, 952, 926, SHELF)
+    rect(72, 926, 952, 938, (70, 120, 124))
+    ellipse(500, 912, 300, 24, (10, 40, 52), 110)   # chair shadow
+    ellipse(832, 912, 120, 20, (10, 40, 52), 110)   # jar shadow
 
-    # ---- three spa pickles above the rim ----
-    pickle(398, 392, 620, 122)
-    pickle(512, 352, 620, 132)
-    pickle(626, 392, 620, 122)
-    # arms draped over the rim
-    capsule(352, 520, 318, 580, 34, PICKLE)
-    capsule(318, 580, 330, 606, 30, PICKLE)
-    capsule(672, 520, 706, 580, 34, PICKLE)
-    capsule(706, 580, 694, 606, 30, PICKLE)
-    # towel turban on the left pickle
-    ellipse(398, 398, 72, 44, WHITE)
-    ring(398, 398, 72, 44, 7, INK)
-    ellipse(398, 362, 30, 24, WHITE)
-    ring(398, 362, 30, 24, 6, INK)
-    capsule(340, 412, 456, 388, 7, (190, 215, 225))
-    # faces (cucumber slices on eyes)
-    face(398, 472, 1.0)
-    face(512, 442, 1.12, mouth="open")
-    face(626, 472, 1.0)
-    # centre pickle's tiny drink
-    capsule(574, 506, 648, 458, 27, PICKLE)
-    poly([(634, 408), (692, 408), (680, 474), (646, 474)], (255, 214, 120))
-    poly_outline([(634, 408), (692, 408), (680, 474), (646, 474)], 6, INK)
-    capsule(668, 412, 698, 354, 11, RED)
-    ellipse(692, 408, 20, 20, (252, 226, 92))
-    ring(692, 408, 20, 20, 5, (220, 180, 40))
-    ellipse(656, 466, 17, 15, PICKLE)
+    # ---- barber chair behind the cape ----
+    ellipse(352, 828, 44, 26, (150, 52, 60))        # armrests
+    ellipse(648, 828, 44, 26, (150, 52, 60))
+    ring(352, 828, 44, 26, 7, INK)
+    ring(648, 828, 44, 26, 7, INK)
+    rect(486, 868, 514, 922, SILVER)                # chrome pole
+    capsule(420, 900, 580, 900, 13, SILVER)         # footrest
+    ellipse(500, 928, 96, 20, (90, 110, 124))
+    ring(500, 928, 96, 20, 6, INK)
 
-    # front rim of the tub + foam, over the pickle bodies
-    capsule(jar_x0 + 6, rim_y + 4, jar_x1 - 6, rim_y + 4, 17, GLASS)
-    capsule(jar_x0 + 6, rim_y - 5, jar_x1 - 6, rim_y - 5, 6, INK)
-    capsule(jar_x0 + 6, rim_y + 13, jar_x1 - 6, rim_y + 13, 6, INK)
-    for fx in range(322, 720, 38):
-        ellipse(fx, rim_y + 32, 24, 12, WHITE, 225)
+    # ---- broccoli stalk + nervous face ----
+    stalk = [(424, 548), (576, 548), (558, 724), (442, 724)]
+    poly(stalk, STALK)
+    poly_outline(stalk, 8, INK)
+    capsule(462, 570, 458, 700, 16, STALK_DK, 120)
+    # branch stems fanning from the stalk up into the crown
+    for bx, by in ((356, 486), (428, 440), (500, 424), (566, 448)):
+        capsule(500, 566, bx, by, 26, STALK)
+    # eyes glancing right, toward the scissors
+    for ex in (468, 536):
+        ellipse(ex, 628, 27, 32, WHITE)
+        ring(ex, 628, 27, 32, 6, INK)
+        ellipse(ex + 13, 626, 11, 14, INK)
+        ellipse(ex + 17, 620, 4, 5, WHITE)
+    capsule(442, 582, 488, 572, 9, INK)             # raised brows
+    capsule(512, 572, 558, 582, 9, INK)
+    ellipse(502, 682, 15, 19, (110, 52, 48))        # small o mouth
+    ellipse(502, 690, 9, 9, (240, 130, 140))
+    ellipse(432, 668, 17, 10, PINK, 210)
+    ellipse(572, 668, 17, 10, PINK, 210)
+    # sweat drop flying off the stalk
+    poly([(604, 596), (622, 630), (586, 630)], (140, 210, 245))
+    ellipse(604, 628, 18, 16, (140, 210, 245))
+    ring(604, 624, 17, 20, 5, INK, 255, 20, 340)
 
-    # steam curls
-    steam(398, 348, 40, 140)
-    steam(512, 320, 44, 140)
-    steam(626, 348, 40, 140)
+    # ---- striped barber cape ----
+    cape = [(412, 706), (588, 706), (656, 882), (344, 882)]
+    poly(cape, CREAM)
+    for sx0, sx1 in ((452, 476), (524, 548)):
+        poly([(sx0, 706), (sx1, 706), (sx1 + 12, 882), (sx0 - 12, 882)], RED)
+    poly_outline(cape, 8, INK)
+    rrect(434, 694, 566, 726, 15, WHITE)            # collar
+    rrect_outline(434, 694, 566, 726, 15, 7, INK)
+    mini_floret(428, 792, 0.8)                      # clippings on the cape
+    mini_floret(586, 828, 0.7)
+    ellipse(500, 806, 13, 11, FLORET)
+    ellipse(462, 852, 11, 9, FLORET_LT)
 
-    # rubber duck on the rim, left corner
-    ellipse(300, 528, 46, 34, YELLOW)
-    ellipse(268, 492, 28, 28, YELLOW)
-    ring(300, 528, 46, 34, 6, INK)
-    poly([(244, 492), (214, 502), (244, 514)], ORANGE)
-    ellipse(262, 486, 6, 8, INK)
-    ring(312, 526, 24, 15, 6, (220, 165, 35), 255, 200, 340)
+    # ---- the crown: wild left, freshly trimmed right ----
+    floret_cluster([(330, 452, 96), (404, 362, 108), (502, 330, 104),
+                    (584, 368, 88), (300, 548, 72), (392, 520, 84),
+                    (468, 500, 66), (552, 512, 58)])
+    # trimmed side: shorter, paler, neat puffs
+    for cx, cy, r in ((646, 428, 60), (664, 512, 54), (612, 556, 46)):
+        ellipse(cx, cy, r + 8, r + 8, INK)
+    for cx, cy, r in ((646, 428, 60), (664, 512, 54), (612, 556, 46)):
+        ellipse(cx, cy, r, r, FLORET_LT)
+        ellipse(cx - r * 0.3, cy - r * 0.34, r * 0.5, r * 0.5, CUT)
+    # pale fresh-cut tips on the trimmed side
+    for dy in (-40, -8, 26):
+        ellipse(688, 462 + dy, 12, 12, CUT)
 
-    # towel draped over the rim, right side
-    rrect(300, 556, 378, 700, 14, (250, 170, 190))
-    rrect_outline(300, 556, 378, 700, 14, 6, INK)
-    rect(300, 648, 378, 664, WHITE)
-    capsule(326, 566, 326, 688, 6, (232, 140, 165))
-    capsule(352, 566, 352, 688, 6, (232, 140, 165))
+    # falling clippings + motion arcs by the scissors
+    mini_floret(748, 348, 0.85)
+    mini_floret(752, 500, 0.75)
+    mini_floret(706, 586, 0.65)
+    ring(712, 452, 56, 56, 6, WHITE, 150, 300, 385)
 
-    # ---- carrot attendant with a tray of cucumber slices ----
-    cx = 848
-    for dx, ang in ((-26, -0.5), (0, 0.0), (26, 0.5)):
-        capsule(cx, 548, cx + dx * 1.7, 440, 24, GREEN_TOP)
-    poly([(cx - 52, 540), (cx + 52, 540), (cx + 14, 800), (cx, 856),
-          (cx - 14, 800)], ORANGE)
-    poly_outline([(cx - 52, 540), (cx + 52, 540), (cx + 14, 800),
-                  (cx, 856), (cx - 14, 800)], 7, INK)
-    for ly in (612, 668, 724):
-        capsule(cx - 30 + (ly - 612) // 8, ly, cx + 6, ly + 4, 7, ORANGE_DK)
-    # towel around the waist
-    rrect(cx - 46, 700, cx + 46, 762, 12, WHITE)
-    rrect_outline(cx - 46, 700, cx + 46, 762, 12, 6, INK)
-    # face: one eye winking at the viewer, big smile
-    ellipse(cx - 20, 586, 8, 11, INK)
-    ring(cx + 22, 586, 13, 9, 6, INK, 255, 15, 165)
-    ring(cx, 600, 20, 16, 7, INK, 255, 15, 165)
-    ellipse(cx - 38, 612, 13, 8, PINK, 210)
-    ellipse(cx + 38, 612, 13, 8, PINK, 210)
-    # arm holding the tray out toward the jar
-    capsule(cx - 44, 640, 756, 606, 26, ORANGE)
-    ellipse(752, 604, 17, 15, ORANGE)
-    ellipse(742, 588, 74, 16, (190, 205, 215))
-    ring(742, 588, 74, 16, 6, INK)
-    for sx in (706, 742, 778):
-        ellipse(sx, 572, 24, 24, CUC_RIM)
-        ellipse(sx, 572, 18, 18, CUC_IN)
-    capsule(cx + 46, 648, cx + 76, 712, 26, ORANGE)
+    # ---- carrot barber on his jar stool ----
+    rrect(758, 798, 906, 906, 22, GLASS, 150)       # the jar he stands on
+    rrect_outline(758, 798, 906, 906, 22, 8, INK)
+    rect(758, 798, 906, 822, RED)
+    capsule(786, 840, 786, 892, 30, FLORET_DK, 150)
+    capsule(832, 836, 832, 896, 30, FLORET_DK, 150)
+    capsule(876, 840, 876, 892, 28, FLORET_DK, 150)
+    cx = 832
+    for dx, top, lean in ((-64, 356, -26), (-24, 322, -8),
+                          (16, 318, 6), (56, 348, 24)):
+        base = cx + dx * 0.38
+        leaf = [(base - 17, 484), (cx + dx + lean, top), (base + 17, 484)]
+        poly(leaf, LEAF)
+        poly_outline(leaf, 6, INK)
+        capsule(cx, 478, cx + dx + lean, top + 26, 7, FLORET_DK, 160)
+    body = [(cx - 68, 470), (cx + 68, 470), (cx + 20, 742), (cx, 802),
+            (cx - 20, 742)]
+    poly(body, ORANGE)
+    poly_outline(body, 8, INK)
+    for ly in (636, 692):
+        capsule(cx - 34, ly, cx + 8, ly + 5, 8, ORANGE_DK)
+    # white barber apron with a comb in the pocket
+    apron = [(cx - 40, 626), (cx + 40, 626), (cx + 18, 758), (cx - 18, 758)]
+    poly(apron, WHITE)
+    poly_outline(apron, 7, INK)
+    rrect(cx - 26, 700, cx + 26, 744, 8, GLASS)
+    rrect_outline(cx - 26, 700, cx + 26, 744, 8, 5, INK)
+    rect(cx + 8, 676, cx + 20, 716, INK)
+    # face: proud wink, big grin
+    ellipse(cx - 24, 540, 9, 13, INK)
+    ring(cx + 26, 540, 15, 10, 7, INK, 255, 15, 165)
+    ring(cx, 556, 24, 19, 8, INK, 255, 15, 165)
+    ellipse(cx - 46, 568, 14, 9, PINK, 215)
+    ellipse(cx + 46, 568, 14, 9, PINK, 215)
+    # red bowtie
+    poly([(cx, 606), (cx - 40, 588), (cx - 40, 624)], RED)
+    poly([(cx, 606), (cx + 40, 588), (cx + 40, 624)], RED)
+    poly_outline([(cx, 606), (cx - 40, 588), (cx - 40, 624)], 5, INK)
+    poly_outline([(cx, 606), (cx + 40, 588), (cx + 40, 624)], 5, INK)
+    ellipse(cx, 606, 11, 11, (176, 40, 48))
+    # left arm reaching in with the scissors
+    capsule(cx - 58, 612, 728, 492, 30, ORANGE)
+    capsule(cx - 58, 612, 728, 492, 30, INK, 0)
+    ellipse(724, 488, 19, 17, ORANGE)
+    # right arm up, holding the comb
+    capsule(cx + 58, 612, 916, 548, 30, ORANGE)
+    ellipse(918, 544, 18, 16, ORANGE)
+    rect(908, 466, 924, 552, INK)                   # comb spine
+    for ty in range(472, 546, 15):
+        rect(924, ty, 948, ty + 6, INK)
+
+    # ---- the scissors, open at the trim line ----
+    blade_a = [(712, 452), (606, 384), (648, 436)]
+    blade_b = [(712, 452), (622, 528), (660, 456)]
+    poly(blade_a, SILVER)
+    poly(blade_b, SILVER)
+    poly_outline(blade_a, 6, INK)
+    poly_outline(blade_b, 6, INK)
+    capsule(712, 452, 752, 420, 12, SILVER)         # handle shanks
+    capsule(712, 452, 756, 484, 12, SILVER)
+    ring(770, 412, 23, 18, 11, RED)                 # finger loops
+    ring(774, 492, 23, 18, 11, RED)
+    ellipse(712, 452, 11, 11, GOLD)                 # pivot screw
+    ring(712, 452, 11, 11, 5, INK)
+    sparkle(618, 374, 19)                           # snip glint
+
+    # ---- clippings piled on the shelf ----
+    for fx, fy, fs in ((300, 884, 0.9), (368, 892, 1.0), (440, 886, 0.85),
+                       (516, 894, 0.95), (592, 888, 0.8), (656, 894, 0.7)):
+        mini_floret(fx, fy, fs)
+    for fx, fy in ((262, 902), (478, 904), (700, 902), (214, 896)):
+        ellipse(fx, fy, 14, 10, FLORET)
+        ellipse(fx - 4, fy - 4, 8, 6, FLORET_LT)
 
     # sparkles in the bulb glow
-    for sx, sy, sr in ((238, 392, 20), (788, 392, 17), (512, 210, 15),
-                       (150, 520, 14), (900, 500, 15)):
+    for sx, sy, sr in ((262, 356, 17), (758, 300, 15), (512, 196, 14)):
         sparkle(sx, sy, sr)
 
-    # ---- below the shelf: dim jars on the fridge floor ----
-    for jx, jw, jc in ((150, 86, (90, 140, 160)), (300, 70, (120, 110, 150)),
-                       (700, 76, (90, 150, 130)), (850, 88, (140, 120, 110))):
-        rrect(jx - jw // 2, 916, jx + jw // 2, 978, 12, jc, 130)
-        rect(jx - jw // 2, 916, jx + jw // 2, 934, jc, 180)
+    # ---- dim jars on the fridge floor ----
+    for jx, jw, jc in ((170, 84, (36, 84, 96)), (330, 68, (52, 74, 104)),
+                       (690, 72, (36, 88, 78)), (856, 86, (70, 72, 84))):
+        rrect(jx - jw // 2, 948, jx + jw // 2, 982, 10, jc, 150)
 
 
 def downsample():
